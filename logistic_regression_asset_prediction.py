@@ -5,16 +5,68 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, roc_auc_score
+import os
+import json
 import warnings
 warnings.filterwarnings('ignore')
 
 plt.rcParams['font.sans-serif'] = ['SimHei', 'Microsoft YaHei', 'Arial Unicode MS']
 plt.rcParams['axes.unicode_minus'] = False
 
-def load_and_preprocess_data():
+DEFAULT_CONFIG = {
+    'data_dir': '.',
+    'base_file': 'customer_base.csv',
+    'behavior_file': 'customer_behavior_assets.csv',
+    'output_dir': '.'
+}
+
+def load_config():
+    config_path = os.getenv('LOGISTIC_REGRESSION_CONFIG', 'logistic_regression_config.json')
+    
+    if os.path.exists(config_path):
+        try:
+            with open(config_path, 'r', encoding='utf-8') as f:
+                config = json.load(f)
+            merged_config = {**DEFAULT_CONFIG, **config}
+            print(f"已加载配置文件: {config_path}")
+            return merged_config
+        except Exception as e:
+            print(f"警告: 读取配置文件失败，使用默认配置 - {e}")
+            return DEFAULT_CONFIG
+    else:
+        return DEFAULT_CONFIG
+
+def get_data_path(config):
+    data_dir = os.getenv('DATA_DIR', config.get('data_dir', '.'))
+    base_file = os.getenv('BASE_FILE', config.get('base_file', 'customer_base.csv'))
+    behavior_file = os.getenv('BEHAVIOR_FILE', config.get('behavior_file', 'customer_behavior_assets.csv'))
+    
+    base_path = os.path.join(data_dir, base_file)
+    behavior_path = os.path.join(data_dir, behavior_file)
+    
+    return base_path, behavior_path
+
+def get_output_path(config, filename):
+    output_dir = os.getenv('OUTPUT_DIR', config.get('output_dir', '.'))
+    return os.path.join(output_dir, filename)
+
+def load_and_preprocess_data(config=None):
+    if config is None:
+        config = load_config()
+    
+    base_path, behavior_path = get_data_path(config)
+    
     print("正在加载数据...")
-    base_df = pd.read_csv('customer_base.csv', encoding='utf-8')
-    behavior_df = pd.read_csv('customer_behavior_assets.csv', encoding='utf-8')
+    print(f"  客户基本信息表路径: {base_path}")
+    print(f"  客户行为资产表路径: {behavior_path}")
+    
+    if not os.path.exists(base_path):
+        raise FileNotFoundError(f"找不到客户基本信息表: {base_path}")
+    if not os.path.exists(behavior_path):
+        raise FileNotFoundError(f"找不到客户行为资产表: {behavior_path}")
+    
+    base_df = pd.read_csv(base_path, encoding='utf-8')
+    behavior_df = pd.read_csv(behavior_path, encoding='utf-8')
     
     print(f"  客户基本信息表: {len(base_df)} 条记录")
     print(f"  客户行为资产表: {len(behavior_df)} 条记录")
@@ -189,7 +241,10 @@ def extract_and_analyze_coefficients(model, feature_names):
     
     return coefficients
 
-def visualize_coefficients(coefficients, top_n=20):
+def visualize_coefficients(coefficients, top_n=20, config=None):
+    if config is None:
+        config = DEFAULT_CONFIG
+    
     print("\n正在生成系数可视化...")
     
     top_coefs = coefficients.head(top_n).copy()
@@ -225,8 +280,9 @@ def visualize_coefficients(coefficients, top_n=20):
     )
     
     plt.tight_layout()
-    plt.savefig('logistic_regression_coefficients.png', dpi=300, bbox_inches='tight')
-    print(f"  系数可视化图已保存至: logistic_regression_coefficients.png")
+    coef_path = get_output_path(config, 'logistic_regression_coefficients.png')
+    plt.savefig(coef_path, dpi=300, bbox_inches='tight')
+    print(f"  系数可视化图已保存至: {coef_path}")
     plt.close()
     
     plt.figure(figsize=(16, 8))
@@ -260,13 +316,18 @@ def visualize_coefficients(coefficients, top_n=20):
         ax2.text(odds + 0.01, i, f'{odds:.2f}', va='center', fontsize=8)
     
     plt.tight_layout()
-    plt.savefig('logistic_regression_odds_ratio.png', dpi=300, bbox_inches='tight')
-    print(f"  优势比可视化图已保存至: logistic_regression_odds_ratio.png")
+    odds_path = get_output_path(config, 'logistic_regression_odds_ratio.png')
+    plt.savefig(odds_path, dpi=300, bbox_inches='tight')
+    print(f"  优势比可视化图已保存至: {odds_path}")
     plt.close()
 
-def save_coefficients_to_csv(coefficients):
-    coefficients.to_csv('logistic_regression_coefficients.csv', index=False, encoding='utf-8-sig')
-    print(f"\n系数数据已保存至: logistic_regression_coefficients.csv")
+def save_coefficients_to_csv(coefficients, config=None):
+    if config is None:
+        config = DEFAULT_CONFIG
+    
+    csv_path = get_output_path(config, 'logistic_regression_coefficients.csv')
+    coefficients.to_csv(csv_path, index=False, encoding='utf-8-sig')
+    print(f"\n系数数据已保存至: {csv_path}")
 
 def main():
     print("=" * 70)
@@ -274,7 +335,15 @@ def main():
     print("预测目标：客户未来3个月资产提升至100万+的概率")
     print("=" * 70)
     
-    df = load_and_preprocess_data()
+    config = load_config()
+    
+    print(f"\n配置信息:")
+    print(f"  数据目录: {config.get('data_dir', '.')}")
+    print(f"  输出目录: {config.get('output_dir', '.')}")
+    print(f"  环境变量 DATA_DIR: {os.getenv('DATA_DIR', '未设置')}")
+    print(f"  环境变量 OUTPUT_DIR: {os.getenv('OUTPUT_DIR', '未设置')}")
+    
+    df = load_and_preprocess_data(config)
     
     target_df = create_target_variable_optimized(df)
     
@@ -288,20 +357,70 @@ def main():
     
     coefficients = extract_and_analyze_coefficients(model, feature_names)
     
-    visualize_coefficients(coefficients, top_n=20)
+    visualize_coefficients(coefficients, top_n=20, config=config)
     
-    save_coefficients_to_csv(coefficients)
+    save_coefficients_to_csv(coefficients, config=config)
+    
+    csv_path = get_output_path(config, 'logistic_regression_coefficients.csv')
+    coef_png_path = get_output_path(config, 'logistic_regression_coefficients.png')
+    odds_png_path = get_output_path(config, 'logistic_regression_odds_ratio.png')
     
     print("\n" + "=" * 70)
     print("分析完成！主要输出文件：")
     print("=" * 70)
-    print("1. logistic_regression_coefficients.csv - 完整系数数据（含特征名、系数、优势比）")
-    print("2. logistic_regression_coefficients.png - 系数可视化图（颜色区分正负）")
-    print("3. logistic_regression_odds_ratio.png - 优势比可视化图")
+    print(f"1. {csv_path} - 完整系数数据（含特征名、系数、优势比）")
+    print(f"2. {coef_png_path} - 系数可视化图（颜色区分正负）")
+    print(f"3. {odds_png_path} - 优势比可视化图")
     print("4. 逻辑回归解释.md - 系数解读、客户分析和决策建议")
     print("=" * 70)
     
     return coefficients
 
+def print_usage():
+    usage = '''
+使用方法:
+    python logistic_regression_asset_prediction.py
+
+配置方式（优先级从高到低）:
+    1. 环境变量:
+       - DATA_DIR: 数据文件所在目录
+       - OUTPUT_DIR: 输出文件保存目录
+       - BASE_FILE: 客户基本信息文件名（默认: customer_base.csv）
+       - BEHAVIOR_FILE: 客户行为资产文件名（默认: customer_behavior_assets.csv）
+       - LOGISTIC_REGRESSION_CONFIG: 配置文件路径（默认: logistic_regression_config.json）
+    
+    2. 配置文件 (logistic_regression_config.json):
+       {
+           "data_dir": "./data",
+           "output_dir": "./output",
+           "base_file": "customer_base.csv",
+           "behavior_file": "customer_behavior_assets.csv"
+       }
+    
+    3. 默认值:
+       - 数据目录: 当前目录 (.)
+       - 输出目录: 当前目录 (.)
+
+示例:
+    # 使用环境变量 (Windows)
+    set DATA_DIR=D:\\data
+    set OUTPUT_DIR=D:\\output
+    python logistic_regression_asset_prediction.py
+    
+    # 使用环境变量 (Linux/Mac)
+    export DATA_DIR=/path/to/data
+    export OUTPUT_DIR=/path/to/output
+    python logistic_regression_asset_prediction.py
+    
+    # 使用配置文件
+    echo {"data_dir": "./data", "output_dir": "./output"} > logistic_regression_config.json
+    python logistic_regression_asset_prediction.py
+'''
+    print(usage)
+
 if __name__ == '__main__':
-    coefficients = main()
+    import sys
+    if len(sys.argv) > 1 and (sys.argv[1] == '-h' or sys.argv[1] == '--help'):
+        print_usage()
+    else:
+        coefficients = main()
