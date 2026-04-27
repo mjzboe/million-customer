@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百万级客户精准营销可视化大屏</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- 顶部标题栏 -->
+        <header class="dashboard-header">
+            <h1 class="dashboard-title">百万级客户精准营销可视化大屏</h1>
+            <div class="dashboard-time" id="currentTime"></div>
+        </header>
+
+        <!-- 核心指标栏 -->
+        <section class="metrics-bar">
+            <div class="metric-card">
+                <div class="metric-label">总客户数</div>
+                <div class="metric-value" id="totalCustomers">--</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">总资产规模</div>
+                <div class="metric-value" id="totalAssets">--</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">平均月收入</div>
+                <div class="metric-value" id="avgIncome">--</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">高价值客户</div>
+                <div class="metric-value" id="highValueCustomers">--</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">营销成功率</div>
+                <div class="metric-value" id="successRate">--</div>
+            </div>
+        </section>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 左侧图表区 -->
+            <div class="chart-section left-section">
+                <!-- 图表1：客户资产分层分布 -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">客户资产分层分布</h3>
+                    </div>
+                    <div class="chart-container" id="assetChart"></div>
+                </div>
+
+                <!-- 图表2：客户年龄分布 -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">客户年龄分布</h3>
+                    </div>
+                    <div class="chart-container" id="ageChart"></div>
+                </div>
+            </div>
+
+            <!-- 中间图表区 -->
+            <div class="chart-section center-section">
+                <!-- 图表3：高潜力客户画像 -->
+                <div class="chart-card large">
+                    <div class="chart-header">
+                        <h3 class="chart-title">高潜力客户画像</h3>
+                    </div>
+                    <div class="chart-container" id="profileChart"></div>
+                </div>
+            </div>
+
+            <!-- 右侧图表区 -->
+            <div class="chart-section right-section">
+                <!-- 图表4：客户职业类型分布 -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">客户职业类型分布</h3>
+                    </div>
+                    <div class="chart-container" id="occupationChart"></div>
+                </div>
+
+                <!-- 图表5：营销效果趋势 -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">营销效果趋势</h3>
+                    </div>
+                    <div class="chart-container" id="trendChart"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
