@@ -198,13 +198,60 @@ class DataProcessor:
         # 按月份排序
         trend_df = trend_df.sort_index()
         
+        # 计算每月总联系数（排除未联系）
+        trend_df['total_contacts'] = trend_df['成功'] + trend_df['失败'] + trend_df['考虑中'] + trend_df['未接通']
+        
+        # 计算每月营销成功率
+        trend_df['success_rate'] = trend_df.apply(
+            lambda row: (row['成功'] / row['total_contacts'] * 100) if row['total_contacts'] > 0 else 0,
+            axis=1
+        )
+        
+        # 计算累计数据
+        trend_df['cumulative_success'] = trend_df['成功'].cumsum()
+        trend_df['cumulative_contacts'] = trend_df['total_contacts'].cumsum()
+        
+        # 计算累计成功率
+        trend_df['cumulative_success_rate'] = trend_df.apply(
+            lambda row: (row['cumulative_success'] / row['cumulative_contacts'] * 100) if row['cumulative_contacts'] > 0 else 0,
+            axis=1
+        )
+        
+        # 计算环比增长率（与上月相比）
+        trend_df['success_growth_rate'] = trend_df['成功'].pct_change() * 100
+        trend_df['success_growth_rate'] = trend_df['success_growth_rate'].fillna(0)
+        
+        # 汇总统计
+        total_success = int(trend_df['成功'].sum())
+        total_contacts = int(trend_df['total_contacts'].sum())
+        overall_success_rate = (total_success / total_contacts * 100) if total_contacts > 0 else 0
+        
+        # 最佳和最差月份
+        best_month_idx = trend_df['success_rate'].idxmax()
+        worst_month_idx = trend_df['success_rate'].idxmin()
+        
         result = {
             'months': list(trend_df.index),
             'success_values': list(trend_df.get('成功', [])),
             'failure_values': list(trend_df.get('失败', [])),
             'considering_values': list(trend_df.get('考虑中', [])),
             'no_contact_values': list(trend_df.get('未联系', [])),
-            'not_connected_values': list(trend_df.get('未接通', []))
+            'not_connected_values': list(trend_df.get('未接通', [])),
+            'total_contacts_values': list(trend_df.get('total_contacts', [])),
+            'success_rate_values': list(round(trend_df['success_rate'], 2)),
+            'cumulative_success_values': list(trend_df.get('cumulative_success', [])),
+            'cumulative_contacts_values': list(trend_df.get('cumulative_contacts', [])),
+            'cumulative_success_rate_values': list(round(trend_df['cumulative_success_rate'], 2)),
+            'success_growth_rate_values': list(round(trend_df['success_growth_rate'], 2)),
+            'summary': {
+                'total_success': total_success,
+                'total_contacts': total_contacts,
+                'overall_success_rate': round(overall_success_rate, 2),
+                'best_month': str(best_month_idx),
+                'best_month_success_rate': round(float(trend_df.loc[best_month_idx, 'success_rate']), 2),
+                'worst_month': str(worst_month_idx),
+                'worst_month_success_rate': round(float(trend_df.loc[worst_month_idx, 'success_rate']), 2)
+            }
         }
         
         return convert_numpy_types(result)
