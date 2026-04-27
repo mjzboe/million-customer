@@ -216,22 +216,50 @@ class DataProcessor:
         Returns:
             关键指标汇总
         """
+        # 基础统计
         total_customers = len(self.merged_df['customer_id'].unique())
         total_assets = self.merged_df['total_assets'].sum()
         avg_income = self.merged_df['monthly_income'].mean()
-        high_value_customers = len(self.merged_df[self.merged_df['asset_level'] == '50万以上'])
+        avg_age = self.merged_df['age'].mean()
+        
+        # 高价值客户（资产80万以上）
+        high_value_customers = len(self.merged_df[
+            (self.merged_df['asset_level'] == '80-100万') | 
+            (self.merged_df['asset_level'] == '100万+')
+        ]['customer_id'].unique())
+        
+        # 活跃客户（APP登录次数>0）
+        active_customers = len(self.merged_df[
+            self.merged_df['app_login_count'] > 0
+        ]['customer_id'].unique())
+        
+        # 有复购行为的客户
+        repurchase_customers = len(self.merged_df[
+            self.merged_df['financial_repurchase_count'] > 0
+        ]['customer_id'].unique())
         
         # 计算营销成功率
         total_contacts = len(self.merged_df[self.merged_df['contact_result'] != '未联系'])
         successful_contacts = len(self.merged_df[self.merged_df['contact_result'] == '成功'])
         success_rate = (successful_contacts / total_contacts * 100) if total_contacts > 0 else 0
         
+        # 生命周期阶段分布
+        lifecycle_dist = self.merged_df['lifecycle_stage'].value_counts().to_dict()
+        
+        # 城市级别分布
+        city_dist = self.merged_df['city_level'].value_counts().to_dict()
+        
         result = {
             'total_customers': total_customers,
             'total_assets': round(total_assets, 2),
             'avg_monthly_income': round(avg_income, 2),
+            'avg_age': round(avg_age, 1),
             'high_value_customers': high_value_customers,
-            'marketing_success_rate': round(success_rate, 2)
+            'active_customers': active_customers,
+            'repurchase_customers': repurchase_customers,
+            'marketing_success_rate': round(success_rate, 2),
+            'lifecycle_distribution': lifecycle_dist,
+            'city_distribution': city_dist
         }
         
         return convert_numpy_types(result)
