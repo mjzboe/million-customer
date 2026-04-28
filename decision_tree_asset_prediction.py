@@ -89,9 +89,6 @@ def create_target_variable_optimized(df):
     
     df = df.sort_values(['customer_id', 'stat_month_dt']).reset_index(drop=True)
     
-    df['is_million_plus'] = (df['asset_level'] == '100万+').astype(int)
-    df['is_already_million'] = df.groupby('customer_id')['is_million_plus'].transform(lambda x: x.shift(0))
-    
     print("  计算未来3个月资产变化...")
     df['future_1_asset'] = df.groupby('customer_id')['total_assets'].shift(-1)
     df['future_2_asset'] = df.groupby('customer_id')['total_assets'].shift(-2)
