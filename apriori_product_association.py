@@ -86,7 +86,7 @@ def load_and_preprocess_data(config=None):
 def create_transaction_dataset(df):
     print("\n正在构建交易数据集...")
     
-    product_flags = ['deposit_flag', 'financial_flag', 'fund_flag', 'insurance_flag']
+    product_flags = list(PRODUCT_MAP.keys())
     
     transaction_df = df[product_flags].copy()
     
