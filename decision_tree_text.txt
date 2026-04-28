@@ -1,0 +1,48 @@
+决策树文本可视化
+================================================================================
+|--- total_assets <= 428842.28
+|   |--- monthly_income <= 70348.14
+|   |   |--- financial_balance <= 145050.72
+|   |   |   |--- app_financial_view_time <= 60.50
+|   |   |   |   |--- class: 不易提升
+|   |   |   |--- app_financial_view_time >  60.50
+|   |   |   |   |--- class: 不易提升
+|   |   |--- financial_balance >  145050.72
+|   |   |   |--- financial_balance <= 145145.09
+|   |   |   |   |--- class: 易提升
+|   |   |   |--- financial_balance >  145145.09
+|   |   |   |   |--- class: 不易提升
+|   |--- monthly_income >  70348.14
+|   |   |--- total_assets <= 407770.75
+|   |   |   |--- deposit_balance <= 27850.18
+|   |   |   |   |--- class: 不易提升
+|   |   |   |--- deposit_balance >  27850.18
+|   |   |   |   |--- class: 不易提升
+|   |   |--- total_assets >  407770.75
+|   |   |   |--- occupation_私营业主 <= 0.50
+|   |   |   |   |--- class: 易提升
+|   |   |   |--- occupation_私营业主 >  0.50
+|   |   |   |   |--- class: 不易提升
+|--- total_assets >  428842.28
+|   |--- total_assets <= 447418.08
+|   |   |--- monthly_income <= 40687.98
+|   |   |   |--- lifecycle_成长客户 <= 0.50
+|   |   |   |   |--- class: 不易提升
+|   |   |   |--- lifecycle_成长客户 >  0.50
+|   |   |   |   |--- class: 不易提升
+|   |   |--- monthly_income >  40687.98
+|   |   |   |--- monthly_income <= 57420.21
+|   |   |   |   |--- class: 易提升
+|   |   |   |--- monthly_income >  57420.21
+|   |   |   |   |--- class: 易提升
+|   |--- total_assets >  447418.08
+|   |   |--- total_assets <= 461325.12
+|   |   |   |--- monthly_income <= 28985.26
+|   |   |   |   |--- class: 不易提升
+|   |   |   |--- monthly_income >  28985.26
+|   |   |   |   |--- class: 易提升
+|   |   |--- total_assets >  461325.12
+|   |   |   |--- total_assets <= 475601.28
+|   |   |   |   |--- class: 易提升
+|   |   |   |--- total_assets >  475601.28
+|   |   |   |   |--- class: 易提升
