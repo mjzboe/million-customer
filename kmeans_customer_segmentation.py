@@ -87,10 +87,183 @@ def load_and_preprocess_data(config=None):
     print("数据加载和预处理完成！")
     return merged_df
 
+def smart_fill_missing_values(features, df):
+    """
+    智能填充缺失值 - 根据特征类型使用不同的填充策略
+    
+    填充策略:
+    - 连续数值型特征（偏态分布）: 使用中位数填充（对异常值更鲁棒）
+    - 连续数值型特征（近似正态分布）: 使用均值填充
+    - 分类数值型特征（计数类）: 使用众数填充
+    - 二进制标志特征（flag）: 使用0填充（业务含义：没有该产品/行为）
+    - 编码后的分类特征: 使用众数填充
+    
+    参数:
+        features: 特征DataFrame
+        df: 原始数据DataFrame（用于计算统计量）
+    
+    返回:
+        填充后的特征DataFrame
+    """
+    print("\n正在执行智能缺失值填充...")
+    
+    total_missing_before = features.isnull().sum().sum()
+    if total_missing_before == 0:
+        print("  ✓ 数据完整，无缺失值需要填充")
+        return features
+    
+    print(f"  填充前总缺失值数量: {total_missing_before}")
+    
+    fill_report = []
+    
+    continuous_skewed_features = [
+        'monthly_income', 'total_assets', 'deposit_balance', 
+        'financial_balance', 'fund_balance', 'insurance_balance',
+        'credit_card_monthly_expense', 'app_financial_view_time',
+        'account_age_months'
+    ]
+    
+    for feature in continuous_skewed_features:
+        if feature in features.columns and features[feature].isnull().any():
+            median_val = df[feature].median() if feature in df.columns else features[feature].median()
+            missing_count = features[feature].isnull().sum()
+            features[feature] = features[feature].fillna(median_val)
+            fill_report.append(f"    {feature}: 填充 {missing_count} 个缺失值，使用中位数 {median_val:.2f}")
+    
+    continuous_normal_features = ['age']
+    
+    for feature in continuous_normal_features:
+        if feature in features.columns and features[feature].isnull().any():
+            mean_val = df[feature].mean() if feature in df.columns else features[feature].mean()
+            missing_count = features[feature].isnull().sum()
+            features[feature] = features[feature].fillna(mean_val)
+            fill_report.append(f"    {feature}: 填充 {missing_count} 个缺失值，使用均值 {mean_val:.2f}")
+    
+    count_features = [
+        'product_count', 'financial_repurchase_count', 
+        'investment_monthly_count', 'app_login_count', 
+        'app_product_compare_count'
+    ]
+    
+    for feature in count_features:
+        if feature in features.columns and features[feature].isnull().any():
+            mode_val = df[feature].mode()[0] if feature in df.columns else features[feature].mode()[0]
+            missing_count = features[feature].isnull().sum()
+            features[feature] = features[feature].fillna(mode_val)
+            fill_report.append(f"    {feature}: 填充 {missing_count} 个缺失值，使用众数 {mode_val}")
+    
+    binary_flag_features = [
+        'has_deposit', 'has_financial', 'has_fund', 'has_insurance'
+    ]
+    
+    for feature in binary_flag_features:
+        if feature in features.columns and features[feature].isnull().any():
+            missing_count = features[feature].isnull().sum()
+            features[feature] = features[feature].fillna(0)
+            fill_report.append(f"    {feature}: 填充 {missing_count} 个缺失值，使用0（业务含义：无此产品）")
+    
+    encoded_categorical_features = ['is_married', 'is_male', 'contact_success']
+    
+    for feature in encoded_categorical_features:
+        if feature in features.columns and features[feature].isnull().any():
+            mode_val = features[feature].mode()[0]
+            missing_count = features[feature].isnull().sum()
+            features[feature] = features[feature].fillna(mode_val)
+            fill_report.append(f"    {feature}: 填充 {missing_count} 个缺失值，使用众数 {mode_val}")
+    
+    total_missing_after = features.isnull().sum().sum()
+    
+    if fill_report:
+        print("  填充详情:")
+        for item in fill_report:
+            print(item)
+    
+    print(f"  填充后总缺失值数量: {total_missing_after}")
+    
+    if total_missing_after > 0:
+        remaining_missing = features.isnull().sum()
+        remaining_missing = remaining_missing[remaining_missing > 0]
+        print(f"  ⚠ 警告: 仍有 {total_missing_after} 个缺失值未处理:")
+        for col, count in remaining_missing.items():
+            print(f"    {col}: {count} 个")
+    
+    return features
+
+def analyze_data_quality(df, features_list):
+    """
+    分析数据质量，包括缺失值、异常值等
+    
+    参数:
+        df: 数据DataFrame
+        features_list: 要分析的特征列表
+    
+    返回:
+        数据质量报告字典
+    """
+    print("\n正在分析数据质量...")
+    
+    quality_report = {
+        'total_records': len(df),
+        'features_analyzed': len(features_list),
+        'missing_summary': {},
+        'outlier_summary': {},
+        'distribution_summary': {}
+    }
+    
+    print(f"  总记录数: {len(df)}")
+    print(f"  分析特征数: {len(features_list)}")
+    
+    missing_features = []
+    for feature in features_list:
+        if feature in df.columns:
+            missing_count = df[feature].isnull().sum()
+            missing_pct = (missing_count / len(df)) * 100
+            quality_report['missing_summary'][feature] = {
+                'count': missing_count,
+                'percentage': missing_pct
+            }
+            
+            if missing_count > 0:
+                missing_features.append(f"    {feature}: {missing_count} ({missing_pct:.2f}%)")
+                
+                if pd.api.types.is_numeric_dtype(df[feature]):
+                    skewness = df[feature].skew()
+                    mean_val = df[feature].mean()
+                    median_val = df[feature].median()
+                    
+                    quality_report['distribution_summary'][feature] = {
+                        'skewness': skewness,
+                        'mean': mean_val,
+                        'median': median_val,
+                        'recommended_fill': 'median' if abs(skewness) > 0.5 else 'mean'
+                    }
+    
+    if missing_features:
+        print("  存在缺失值的特征:")
+        for item in missing_features:
+            print(item)
+    else:
+        print("  ✓ 所有分析特征均无缺失值")
+    
+    return quality_report
+
 def create_clustering_features(df):
     print("\n正在构建聚类特征...")
     
+    features_to_analyze = [
+        'age', 'monthly_income', 'total_assets', 'deposit_balance',
+        'financial_balance', 'fund_balance', 'insurance_balance',
+        'product_count', 'financial_repurchase_count', 'credit_card_monthly_expense',
+        'investment_monthly_count', 'app_login_count', 'app_financial_view_time',
+        'app_product_compare_count', 'deposit_flag', 'financial_flag', 
+        'fund_flag', 'insurance_flag', 'marriage_status', 'gender', 'contact_result'
+    ]
+    
+    quality_report = analyze_data_quality(df, features_to_analyze)
+    
     features = pd.DataFrame()
+    
+    print("\n正在提取特征...")
     
     features['age'] = df['age']
     features['monthly_income'] = df['monthly_income']
@@ -121,10 +294,37 @@ def create_clustering_features(df):
     
     features['contact_success'] = (df['contact_result'] == '成功').astype(int)
     
-    features = features.fillna(0)
+    features = smart_fill_missing_values(features, df)
     
-    print(f"聚类特征构建完成，特征数量: {len(features.columns)}")
+    print(f"\n聚类特征构建完成，特征数量: {len(features.columns)}")
     print(f"特征列表: {list(features.columns)}")
+    
+    print("\n【特征类型与填充策略说明】")
+    print("-" * 60)
+    print("""
+1. 连续数值型特征（偏态分布）- 使用中位数填充:
+   - monthly_income, total_assets, deposit_balance, financial_balance
+   - fund_balance, insurance_balance, credit_card_monthly_expense
+   - app_financial_view_time, account_age_months
+   原因：这些特征通常呈右偏分布，中位数对异常值更鲁棒
+
+2. 连续数值型特征（近似正态分布）- 使用均值填充:
+   - age
+   原因：年龄分布相对对称，均值具有代表性
+
+3. 计数类特征 - 使用众数填充:
+   - product_count, financial_repurchase_count, investment_monthly_count
+   - app_login_count, app_product_compare_count
+   原因：计数特征为整数，众数更符合实际业务场景
+
+4. 二进制标志特征 - 使用0填充:
+   - has_deposit, has_financial, has_fund, has_insurance
+   原因：0表示"没有该产品/行为"，符合业务逻辑
+
+5. 编码后的分类特征 - 使用众数填充:
+   - is_married, is_male, contact_success
+   原因：使用最常见的类别填充，保持数据分布一致性
+""")
     
     return features
 
