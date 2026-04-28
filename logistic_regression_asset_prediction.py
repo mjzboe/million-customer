@@ -103,8 +103,11 @@ def create_target_variable_optimized(df):
     def has_future_million(row):
         if pd.isna(row['future_3_asset']):
             return np.nan
-        future_assets_max = max(row['future_1_asset'], row['future_2_asset'], row['future_3_asset'])
-        future_has_million = ('100万+' in [str(row['future_1_level']), str(row['future_2_level']), str(row['future_3_level'])])
+        future_assets = [row['future_1_asset'], row['future_2_asset'], row['future_3_asset']]
+        valid_assets = list(filter(lambda x: not pd.isna(x), future_assets))
+        future_assets_max = max(valid_assets) if valid_assets else 0
+        future_levels = [str(row['future_1_level']), str(row['future_2_level']), str(row['future_3_level'])]
+        future_has_million = ('100万+' in future_levels)
         return 1 if (future_assets_max >= 1000000 or future_has_million) else 0
     
     df['target'] = df.apply(has_future_million, axis=1)
