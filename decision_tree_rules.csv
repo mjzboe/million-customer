@@ -1,0 +1,17 @@
+﻿conditions,predicted_class,total_samples,positive_samples,positive_ratio,rule_length
+"['total_assets <= 428842.28', 'monthly_income <= 70348.14', 'financial_balance <= 145050.72', 'app_financial_view_time <= 60.50']",不易提升,1,0,0.0,4
+"['total_assets <= 428842.28', 'monthly_income <= 70348.14', 'financial_balance <= 145050.72', 'app_financial_view_time > 60.50']",不易提升,1,0,0.0,4
+"['total_assets <= 428842.28', 'monthly_income <= 70348.14', 'financial_balance > 145050.72', 'financial_balance <= 145145.09']",易提升,1,1,1.0,4
+"['total_assets <= 428842.28', 'monthly_income <= 70348.14', 'financial_balance > 145050.72', 'financial_balance > 145145.09']",不易提升,1,0,0.0,4
+"['total_assets <= 428842.28', 'monthly_income > 70348.14', 'total_assets <= 407770.75', 'deposit_balance <= 27850.18']",不易提升,1,0,0.0,4
+"['total_assets <= 428842.28', 'monthly_income > 70348.14', 'total_assets <= 407770.75', 'deposit_balance > 27850.18']",不易提升,1,0,0.0,4
+"['total_assets <= 428842.28', 'monthly_income > 70348.14', 'total_assets > 407770.75', 'occupation_私营业主 <= 0.50']",易提升,0,0,0.0,4
+"['total_assets <= 428842.28', 'monthly_income > 70348.14', 'total_assets > 407770.75', 'occupation_私营业主 > 0.50']",不易提升,1,0,0.0,4
+"['total_assets > 428842.28', 'total_assets <= 447418.08', 'monthly_income <= 40687.98', 'lifecycle_成长客户 <= 0.50']",不易提升,1,0,0.0,4
+"['total_assets > 428842.28', 'total_assets <= 447418.08', 'monthly_income <= 40687.98', 'lifecycle_成长客户 > 0.50']",不易提升,0,0,0.0,4
+"['total_assets > 428842.28', 'total_assets <= 447418.08', 'monthly_income > 40687.98', 'monthly_income <= 57420.21']",易提升,1,0,0.0,4
+"['total_assets > 428842.28', 'total_assets <= 447418.08', 'monthly_income > 40687.98', 'monthly_income > 57420.21']",易提升,0,0,0.0,4
+"['total_assets > 428842.28', 'total_assets > 447418.08', 'total_assets <= 461325.12', 'monthly_income <= 28985.26']",不易提升,1,0,0.0,4
+"['total_assets > 428842.28', 'total_assets > 447418.08', 'total_assets <= 461325.12', 'monthly_income > 28985.26']",易提升,1,0,0.0,4
+"['total_assets > 428842.28', 'total_assets > 447418.08', 'total_assets > 461325.12', 'total_assets <= 475601.28']",易提升,0,0,0.0,4
+"['total_assets > 428842.28', 'total_assets > 447418.08', 'total_assets > 461325.12', 'total_assets > 475601.28']",易提升,1,0,0.0,4
