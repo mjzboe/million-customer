@@ -172,7 +172,7 @@ def evaluate_model(actual, predicted, model_name='ARIMA'):
     mse = mean_squared_error(actual, predicted)
     rmse = math.sqrt(mse)
     mae = mean_absolute_error(actual, predicted)
-    mape = np.mean(np.abs((actual - predicted) / actual)) * 100
+    mape = np.mean(np.abs(actual - predicted) / np.where(actual == 0, 1e-10, actual)) * 100
     
     print(f"  均方误差 (MSE): {mse:.4f}")
     print(f"  均方根误差 (RMSE): {rmse:.4f}")
