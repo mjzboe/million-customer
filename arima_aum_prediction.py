@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import os
 import json
 import warnings
+import argparse
 from datetime import datetime, timedelta
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.stattools import adfuller
@@ -21,7 +22,8 @@ DEFAULT_CONFIG = {
     'behavior_file': 'customer_behavior_assets.csv',
     'output_dir': '.',
     'forecast_periods': 3,
-    'arima_order': (1, 1, 1)
+    'arima_order': (1, 1, 1),
+    'auto_select': False
 }
 
 def load_config():
@@ -325,6 +327,62 @@ def save_results_to_csv(monthly_aum, forecast_df, metrics, config=None):
                        index=False, encoding='utf-8-sig')
     print(f"  模型评估指标已保存至: {get_output_path(config, 'arima_model_metrics.csv')}")
 
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description='客户AUM时间序列预测 - ARIMA分析',
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    
+    parser.add_argument('--auto-select', action='store_true',
+                        help='自动寻找最优ARIMA参数（默认: False）')
+    
+    parser.add_argument('--no-auto-select', action='store_true',
+                        help='不自动寻找最优ARIMA参数，使用默认参数')
+    
+    parser.add_argument('--forecast-periods', type=int, default=None,
+                        help='预测期数（默认: 3个季度）')
+    
+    parser.add_argument('--arima-order', type=str, default=None,
+                        help='ARIMA参数，格式为 "p,d,q"，例如 "1,1,1"')
+    
+    parser.add_argument('--data-dir', type=str, default=None,
+                        help='数据文件所在目录')
+    
+    parser.add_argument('--output-dir', type=str, default=None,
+                        help='输出文件保存目录')
+    
+    parser.add_argument('--base-file', type=str, default=None,
+                        help='客户基本信息文件名（默认: customer_base.csv）')
+    
+    parser.add_argument('--behavior-file', type=str, default=None,
+                        help='客户行为资产文件名（默认: customer_behavior_assets.csv）')
+    
+    return parser.parse_args()
+
+def merge_config_with_args(config, args):
+    if args.auto_select:
+        config['auto_select'] = True
+    if args.no_auto_select:
+        config['auto_select'] = False
+    if args.forecast_periods is not None:
+        config['forecast_periods'] = args.forecast_periods
+    if args.arima_order is not None:
+        try:
+            p, d, q = map(int, args.arima_order.split(','))
+            config['arima_order'] = (p, d, q)
+        except ValueError:
+            print(f"警告: ARIMA参数格式错误 '{args.arima_order}'，使用默认值 (1,1,1)")
+    if args.data_dir is not None:
+        config['data_dir'] = args.data_dir
+    if args.output_dir is not None:
+        config['output_dir'] = args.output_dir
+    if args.base_file is not None:
+        config['base_file'] = args.base_file
+    if args.behavior_file is not None:
+        config['behavior_file'] = args.behavior_file
+    
+    return config
+
 def main():
     print("=" * 80)
     print("客户AUM时间序列预测 - ARIMA分析")
@@ -332,13 +390,16 @@ def main():
     print("模型：ARIMA (自回归积分滑动平均模型)")
     print("=" * 80)
     
+    args = parse_args()
     config = load_config()
+    config = merge_config_with_args(config, args)
     
     print(f"\n配置信息:")
     print(f"  数据目录: {config.get('data_dir', '.')}")
     print(f"  输出目录: {config.get('output_dir', '.')}")
     print(f"  预测期数: {config.get('forecast_periods', 3)}")
-    print(f"  默认ARIMA参数: {config.get('arima_order', (1, 1, 1))}")
+    print(f"  ARIMA参数: {config.get('arima_order', (1, 1, 1))}")
+    print(f"  自动选择参数: {config.get('auto_select', False)}")
     print(f"  环境变量 DATA_DIR: {os.getenv('DATA_DIR', '未设置')}")
     print(f"  环境变量 OUTPUT_DIR: {os.getenv('OUTPUT_DIR', '未设置')}")
     
@@ -357,10 +418,10 @@ def main():
         diff_series = aum_series.diff().dropna()
         check_stationarity(diff_series, '一阶差分后的AUM')
     
-    print("\n是否自动寻找最优ARIMA参数？")
-    auto_select = input("输入 'y' 自动选择，或直接回车使用默认参数 (1,1,1): ").strip().lower()
+    auto_select = config.get('auto_select', False)
     
-    if auto_select == 'y':
+    if auto_select:
+        print("\n正在自动寻找最优ARIMA参数...")
         best_order, best_model = find_best_arima_order(aum_series)
         model_results = best_model
     else:
@@ -403,36 +464,62 @@ def main():
 def print_usage():
     usage = '''
 使用方法:
-    python arima_aum_prediction.py
+    python arima_aum_prediction.py [选项]
+
+命令行参数:
+    --auto-select           自动寻找最优ARIMA参数（默认: False）
+    --no-auto-select        不自动寻找最优ARIMA参数，使用默认参数
+    --forecast-periods N    预测期数（默认: 3个季度）
+    --arima-order "p,d,q"   ARIMA参数，格式为 "p,d,q"，例如 "1,1,1"
+    --data-dir DIR          数据文件所在目录
+    --output-dir DIR        输出文件保存目录
+    --base-file FILE        客户基本信息文件名（默认: customer_base.csv）
+    --behavior-file FILE    客户行为资产文件名（默认: customer_behavior_assets.csv）
+    -h, --help              显示帮助信息
 
 配置方式（优先级从高到低）:
-    1. 环境变量:
+    1. 命令行参数（最高优先级）
+    2. 环境变量:
        - DATA_DIR: 数据文件所在目录
        - OUTPUT_DIR: 输出文件保存目录
        - BASE_FILE: 客户基本信息文件名（默认: customer_base.csv）
        - BEHAVIOR_FILE: 客户行为资产文件名（默认: customer_behavior_assets.csv）
        - ARIMA_CONFIG: 配置文件路径（默认: arima_config.json）
     
-    2. 配置文件 (arima_config.json):
+    3. 配置文件 (arima_config.json):
        {
            "data_dir": "./data",
            "output_dir": "./output",
            "base_file": "customer_base.csv",
            "behavior_file": "customer_behavior_assets.csv",
            "forecast_periods": 3,
-           "arima_order": [1, 1, 1]
+           "arima_order": [1, 1, 1],
+           "auto_select": false
        }
     
-    3. 默认值:
+    4. 默认值:
        - 数据目录: 当前目录 (.)
        - 输出目录: 当前目录 (.)
        - 预测期数: 3 (个季度)
        - ARIMA参数: (1, 1, 1)
+       - 自动选择参数: False
 
 依赖安装:
     pip install statsmodels
 
 示例:
+    # 使用默认参数运行
+    python arima_aum_prediction.py
+    
+    # 自动寻找最优ARIMA参数
+    python arima_aum_prediction.py --auto-select
+    
+    # 指定ARIMA参数和预测期数
+    python arima_aum_prediction.py --arima-order "2,1,1" --forecast-periods 6
+    
+    # 指定数据目录和输出目录
+    python arima_aum_prediction.py --data-dir "./data" --output-dir "./output"
+    
     # 使用环境变量 (Windows)
     set DATA_DIR=D:\\data
     set OUTPUT_DIR=D:\\output
@@ -444,8 +531,11 @@ def print_usage():
     python arima_aum_prediction.py
     
     # 使用配置文件
-    echo {"data_dir": "./data", "output_dir": "./output", "forecast_periods": 3} > arima_config.json
+    echo {"data_dir": "./data", "output_dir": "./output", "auto_select": true} > arima_config.json
     python arima_aum_prediction.py
+    
+    # 组合使用命令行参数和配置文件（命令行参数优先级更高）
+    python arima_aum_prediction.py --auto-select --forecast-periods 6
 '''
     print(usage)
 
